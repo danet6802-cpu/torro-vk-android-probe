@@ -1,0 +1,71 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hFEfUU45Ymdm1KB6BsohZGxDFyhpoaqBD3UrkPQJOa0='; img-src data:; base-uri 'none'; form-action 'none'"><title>TORRO VK — GitHub Pages контроль v2</title><link rel="icon" href="data:,"></head><body><h1>TORRO VK — GitHub Pages контроль v2</h1><p>HTML получен. React, авторизация и внешние ресурсы не используются.</p><p id="transport">Транспорт: определение…</p><p id="init">VKWebAppInit: ожидание…</p><p id="ack">Ответ VK: ожидание…</p><noscript>JavaScript выключен.</noscript><script id="torro-vk-native-probe">(function (w, doc) {
+  'use strict';
+  var remaining = 600;
+  var sent = false;
+  var done = false;
+  var ackTimer;
+  var requestId = '1_' + Math.random().toString(36).substring(2, 5);
+  function show(id, value) {
+    var node = doc.getElementById(id);
+    if (node) node.textContent = value;
+  }
+  function settle(value) {
+    if (done) return;
+    done = true;
+    w.clearTimeout(ackTimer);
+    show('ack', value);
+  }
+  function receive(payload) {
+    if (done || !sent || !payload || typeof payload !== 'object') return;
+    if (payload.type !== 'VKWebAppInitResult' && payload.type !== 'VKWebAppInitFailed') return;
+    if (!payload.data || payload.data.request_id !== requestId) return;
+    settle(payload.type === 'VKWebAppInitResult' && payload.data.result !== false
+      ? 'Ответ VK: получен' : 'Ответ VK: ошибка');
+  }
+  function onNative(event) { receive(event && event.detail); }
+  function onRN(event) {
+    var value = event && event.data;
+    if (typeof value === 'string') {
+      if (value.length > 4096) return;
+      try { value = JSON.parse(value); } catch (_) { return; }
+    }
+    receive(value);
+  }
+  function discover() {
+    if (sent || done) return;
+    var android = w.AndroidBridge;
+    var rn = w.ReactNativeWebView;
+    var isAndroid = android && typeof android.VKWebAppInit === 'function';
+    var isRN = rn && typeof rn.postMessage === 'function';
+    if (!isAndroid && !isRN) {
+      show('transport', 'Транспорт: не обнаружен, ожидаю до 30 секунд');
+      if (remaining-- > 0) w.setTimeout(discover, 50);
+      else {
+        show('transport', 'Транспорт: не обнаружен');
+        show('init', 'VKWebAppInit: не вызван');
+        settle('Ответ VK: не применимо');
+      }
+      return;
+    }
+    show('transport', isAndroid ? 'Транспорт: AndroidBridge' : 'Транспорт: ReactNativeWebView');
+    sent = true;
+    show('init', 'VKWebAppInit: отправляю один раз');
+    // Subscribe before sending; some native clients respond synchronously.
+    if (isAndroid) w.addEventListener('VKWebAppEvent', onNative);
+    else {
+      w.addEventListener('message', onRN);
+      doc.addEventListener('message', onRN);
+    }
+    ackTimer = w.setTimeout(function () { settle('Ответ VK: нет за 15 секунд'); }, 15000);
+    try {
+      var params = { request_id: requestId };
+      if (isAndroid) android.VKWebAppInit(JSON.stringify(params));
+      else rn.postMessage(JSON.stringify({ handler: 'VKWebAppInit', params: params }));
+      show('init', 'VKWebAppInit: вызван');
+    } catch (_) {
+      show('init', 'VKWebAppInit: вызов завершился ошибкой');
+      settle('Ответ VK: вызов не выполнен');
+    }
+  }
+  discover();
+}(window, document));</script></body></html>
