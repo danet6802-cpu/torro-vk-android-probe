@@ -1,131 +1,268 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hFEfUU45Ymdm1KB6BsohZGxDFyhpoaqBD3UrkPQJOa0=' 'sha256-mo0PRuPijAqDe1GkxisVfmaLmSrUHArTdz6HZv34O4A=' 'sha256-soF827RuU4ZWCoR3AT91Wl1xXtyqpqF/+6c/z+PnHTI='; connect-src https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev/torro-vk-native-probe-v2 https://danet6802-cpu.github.io/torro-vk-android-probe/ https://cloud.ru/ https://s3.cloud.ru/; style-src 'sha256-9Lo1ZqP1rAA/XhZHllWownflNbk6jLG7TdOc/IrIFTk='; img-src data:; base-uri 'none'; form-action 'none'"><title>TORRO VK — GitHub Pages контроль v4</title><link rel="icon" href="data:,"><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;margin:24px;background:#fff;color:#151515}h1{font-size:24px;line-height:1.25}h2{font-size:20px}button{font:inherit;padding:12px 18px;background:#1466cc;color:white;border:none;border-radius:8px}button:disabled{opacity:.6}p{overflow-wrap:anywhere}@media(prefers-color-scheme:dark){body{background:#171717;color:#f5f5f5}}</style></head><body><h1>TORRO VK — GitHub Pages контроль v4</h1><p>HTML получен. React, авторизация и внешние ресурсы не используются.</p><p id="transport">Транспорт: определение…</p><p id="init">VKWebAppInit: ожидание…</p><p id="ack">Ответ VK: ожидание…</p><noscript>JavaScript выключен.</noscript><script id="torro-vk-native-probe">(function (w, doc) {
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#041223">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kt9xz49vuc//rDmkc0Fja/kyEIRcJAxbbPdkAx+trOo=' 'sha256-m5/sbyzMv5So9dYWN70DmCnBfcdRSSPiDjI3XZO3kt0='; style-src 'sha256-MM7S0oD8IWeSHDZMunrreva6sGh4rA+qAivZjlx/iyk='; img-src data:; frame-src https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev; base-uri 'none'; form-action 'none'">
+<title>Black Jack Torro AI · Диалог</title>
+<link rel="icon" href="data:,">
+<script>(function (w) {
   'use strict';
+  // This is the VK entry page. No remote script, layout or acknowledgement blocks it.
   var remaining = 600;
-  var sent = false;
-  var done = false;
-  var ackTimer;
-  var requestId = '1_' + Math.random().toString(36).substring(2, 5);
-  function show(id, value) {
-    var node = doc.getElementById(id);
-    if (node) node.textContent = value;
-  }
-  function settle(value) {
-    if (done) return;
-    done = true;
-    w.clearTimeout(ackTimer);
-    show('ack', value);
-  }
-  function receive(payload) {
-    if (done || !sent || !payload || typeof payload !== 'object') return;
-    if (payload.type !== 'VKWebAppInitResult' && payload.type !== 'VKWebAppInitFailed') return;
-    if (!payload.data || payload.data.request_id !== requestId) return;
-    settle(payload.type === 'VKWebAppInitResult' && payload.data.result !== false
-      ? 'Ответ VK: получен' : 'Ответ VK: ошибка');
-  }
-  function onNative(event) { receive(event && event.detail); }
-  function onRN(event) {
-    var value = event && event.data;
-    if (typeof value === 'string') {
-      if (value.length > 4096) return;
-      try { value = JSON.parse(value); } catch (_) { return; }
-    }
-    receive(value);
-  }
   function discover() {
-    if (sent || done) return;
-    var android = w.AndroidBridge;
-    var rn = w.ReactNativeWebView;
-    var isAndroid = android && typeof android.VKWebAppInit === 'function';
-    var isRN = rn && typeof rn.postMessage === 'function';
-    if (!isAndroid && !isRN) {
-      show('transport', 'Транспорт: не обнаружен, ожидаю до 30 секунд');
+    var bridge = w.AndroidBridge, rn = w.ReactNativeWebView;
+    var native = bridge && typeof bridge.VKWebAppInit === 'function';
+    if (!native && !(rn && typeof rn.postMessage === 'function')) {
       if (remaining-- > 0) w.setTimeout(discover, 50);
-      else {
-        show('transport', 'Транспорт: не обнаружен');
-        show('init', 'VKWebAppInit: не вызван');
-        settle('Ответ VK: не применимо');
-      }
       return;
     }
-    show('transport', isAndroid ? 'Транспорт: AndroidBridge' : 'Транспорт: ReactNativeWebView');
-    sent = true;
-    show('init', 'VKWebAppInit: отправляю один раз');
-    // Subscribe before sending; some native clients respond synchronously.
-    if (isAndroid) w.addEventListener('VKWebAppEvent', onNative);
-    else {
-      w.addEventListener('message', onRN);
-      doc.addEventListener('message', onRN);
-    }
-    ackTimer = w.setTimeout(function () { settle('Ответ VK: нет за 15 секунд'); }, 15000);
+    var params = {request_id: '1_' + Math.random().toString(36).slice(2, 7)};
     try {
-      var params = { request_id: requestId };
-      if (isAndroid) android.VKWebAppInit(JSON.stringify(params));
-      else rn.postMessage(JSON.stringify({ handler: 'VKWebAppInit', params: params }));
-      show('init', 'VKWebAppInit: вызван');
-    } catch (_) {
-      show('init', 'VKWebAppInit: вызов завершился ошибкой');
-      settle('Ответ VK: вызов не выполнен');
-    }
+      if (native) bridge.VKWebAppInit(JSON.stringify(params));
+      else rn.postMessage(JSON.stringify({handler:'VKWebAppInit', params:params}));
+    } catch (_) { /* A failed native call cannot disable local chat. */ }
   }
   discover();
-}(window, document));</script><hr><h2>Доступ к Cloudflare STAGING</h2><p>Два HEAD-запроса к публичной диагностической странице. Без cookies, авторизации, параметров VK или передачи результатов. Нажмите кнопку только для теста администратора.</p><button id="run-network" type="button">Проверить доступ</button><p>Сеть (no-cors): <strong id="network-opaque">ожидание</strong></p><p>CORS: <strong id="network-cors">ожидание</strong></p><p id="network-finished"></p><script id="torro-network-probe">(function () {
+}(window));
+</script>
+<style>
+:root{color-scheme:dark;font:100%/1.5 system-ui,sans-serif;color:#f3f8ff;background:#040c17;--dim:#adc6df;--gold:#efbe7b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 50% 27%,#0b2a4b 0,transparent 62%),linear-gradient(#051426,#030b15);height:100vh;height:100dvh}
+main{margin:auto;max-width:43rem;height:100%;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),16px) 18px max(env(safe-area-inset-bottom),14px)}
+header{display:flex;align-items:center;gap:11px;min-height:48px;padding-right:100px}
+.brand{font-size:1.28rem;letter-spacing:.02em;font-weight:600}
+.brand b{font:700 1rem system-ui;color:var(--gold)}
+.mark{flex:none;width:38px;height:38px;color:var(--gold)}
+#status,small{font-size:.88rem;color:var(--dim)}
+#feed{flex:auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:14px 0;scrollbar-width:thin}
+#intro{margin:auto;text-align:center;max-width:28rem;padding:12px 0}
+#wave{margin:0 auto 20px;display:block;width:clamp(78px,19vh,168px);filter:drop-shadow(0 0 19px #0f94ff80)}
+h1{font-size:clamp(1.55rem,6.2vw,2.15rem);line-height:1.2;letter-spacing:-.035em;margin:0}
+p{margin:12px auto 22px;color:var(--dim);max-width:23rem}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;background:#102942;border:1px solid #295073;padding:10px 16px;border-radius:24px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:2px solid #69c9ff;outline-offset:2px}
+button:active{background:#19466e}
+button:disabled{cursor:default}
+.examples{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}
+.examples button{font-size:.94rem}
+#log{display:flex;flex-direction:column;gap:12px}
+#log div{white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;background:#102338;border-radius:18px 18px 18px 4px;max-width:92%;padding:11px 15px}
+#log .mine{align-self:flex-end;background:#155ba4;border-radius:18px 18px 4px 18px}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 10px}
+#retry{color:#9ddaff;font-size:.9rem;padding:6px 0;background:none;border:0;flex:none}
+form{display:flex;align-items:center;border:1px solid #35516c;border-radius:30px;padding:6px;background:#091829}
+form:focus-within{border-color:#489ee9}
+input{min-width:0;flex:auto;background:none;border:none;padding:0 12px;font-size:1rem}
+input::placeholder{color:#9db4ce}
+input:focus-visible{outline:none}
+#send{display:grid;place-items:center;padding:0;width:44px;height:44px;flex:none;background:#1180e3;border:none;color:white}
+#send:disabled{color:var(--gold);background:#453522}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:none;background:#041223}
+@media(max-height:530px){#wave{display:none}#intro p{margin:6px auto 12px}header{min-height:32px}#feed{padding:5px 0}footer{margin:0}}
+@media(max-width:360px){.brand{font-size:1.05rem}.mark{display:none}main{padding-inline:12px}header{padding-right:84px}}
+</style>
+</head>
+<body>
+<main id="local">
+<header>
+<svg class="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 2 37 12V28L20 38 3 28V12Z"/><path d="M9 12l6 5h10l6-5m-16 5 2 10 3 3 3-3 2-10M12 13l8-5 8 5"/></svg>
+<div><div class="brand">𝕭𝖑𝖆𝖈𝖐 𝕵𝖆𝖈𝖐 𝕿𝖔𝖗𝖗𝖔 <b>AI</b></div><div id="status" role="status">Локальный режим</div></div>
+</header>
+<section id="feed" aria-label="Диалог">
+<div id="intro">
+<svg id="wave" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+<defs><radialGradient id="g"><stop stop-color="#1872c4"/><stop offset=".72" stop-color="#062044"/><stop offset="1" stop-color="#0e539c"/></radialGradient><linearGradient id="a" x2=".85" y2=".7"><stop stop-color="#bdeaff"/><stop offset="1" stop-color="#18a4ff"/></linearGradient></defs>
+<circle cx="80" cy="80" r="77" stroke="#4ea6e9" stroke-dasharray="1 5"/><circle cx="80" cy="80" r="68" stroke="url(#a)" fill="url(#g)"/>
+<g stroke="#4bc9ff" opacity=".6"><ellipse cx="80" cy="80" rx="70" ry="51" transform="rotate(43 80 80)"/><ellipse cx="80" cy="80" rx="70" ry="51" transform="rotate(-43 80 80)"/></g>
+<path d="M34 79v4m9-11v16m9-24v32m9-20v8m9-23v38m10-56v74m10-61v48m9-36v24m9-29v34m9-25v16m9-10v4" stroke="url(#a)" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
+<h1>О чём поговорим?</h1>
+<p>Я могу посчитать, подобрать рифму или объяснить закон Ома прямо на телефоне.</p>
+<div class="examples"><button>25 × 16</button><button>Рифма к слову «свет»</button><button>Объясни закон Ома</button></div>
+</div>
+<div id="log" role="log" aria-live="polite"></div>
+</section>
+<noscript>Разрешите JavaScript для диалога в VK.</noscript>
+<footer><small>Этот диалог не сохраняется</small><button id="retry" hidden>Подключиться</button></footer>
+<form id="chat" autocomplete="off"><input id="input" type="text" maxlength="360" aria-label="Сообщение" placeholder="Напишите сообщение…" enterkeyhint="send"><button id="send" type="submit" disabled aria-label="Отправить"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M21 3 3 10l7 3 3 8zM10 13 21 3"/></svg></button></form>
+</main>
+<script>(function (w, doc) {
   'use strict';
-  var target = 'https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev/torro-vk-native-probe-v2';
-  var button = document.getElementById('run-network');
-  function show(id, text) { document.getElementById(id).textContent = text; }
-  async function check(mode, id) {
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 10000);
-    try {
-      var response = await fetch(target, {
-        method: 'HEAD', mode: mode, credentials: 'omit', cache: 'no-store',
-        redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal
-      });
-      if (response.type === 'opaque') {
-        show(id, 'Ответ получен (opaque; HTTP-код недоступен).');
-      } else {
-        show(id, 'HTTP ' + response.status + (response.ok ? ' — доступен' : ' — ошибка ответа'));
+  function el(id) { return doc.getElementById(id); }
+  var input = el('input'), log = el('log'), retry = el('retry'), status = el('status');
+  var origin = 'https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev';
+  var pages = 'https://danet6802-cpu.github.io';
+  var frame, timer, sent = false, online = false;
+  var rhymes = {
+    ет:'ответ, рассвет, силуэт, билет, след', от:'полёт, поворот, лёд, идёт',
+    овь:'вновь, кровь, бровь', ой:'покой, прибой, живой, за мной',
+    ать:'искать, мечтать, звучать, молчать', на:'волна, луна, тишина, весна',
+    да:'вода, звезда, города, провода', ок:'глоток, восток, поток, замок',
+    ом:'гром, дом, за окном, тайком', ор:'разговор, простор, двор, узор',
+    очь:'прочь, помочь, точь-в-точь, ночь', ир:'эфир, ориентир, пунктир, мир',
+    аз:'джаз, алмаз, рассказ, глаз', ень:'день, тень, ступень, мишень',
+    ека:'река, века, издалека', ай:'край, играй, трамвай, сияй'
+  };
+  function calculate(source) {
+    var s = source.replace(/^(?:посчитай|сколько(?: будет)?|вычисли|реши)\s*[: ]?\s*/,'')
+      .replace(/[,]/g,'.').replace(/[×хx·]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s*[=?]\s*$/,'');
+    if (!/^[\d\s()+*/.-]+$/.test(s) || s.length > 140 || !/\d/.test(s)) return '';
+    var pos = 0;
+    function peek() { while (/\s/.test(s.charAt(pos))) pos++; return s.charAt(pos); }
+    function atom() {
+      var ch = peek();
+      if (ch === '-' || ch === '+') { pos++; return (ch === '-' ? -1 : 1) * atom(); }
+      if (ch === '(') {
+        pos++;
+        var value = sum();
+        if (peek() !== ')') throw Error();
+        pos++;
+        return value;
       }
-    } catch (error) {
-      show(id, error && error.name === 'AbortError' ? 'Тайм-аут 10 секунд.' :
-        'Запрос отклонён: сеть, TLS, CORS или политика WebView.');
-    } finally { clearTimeout(timer); }
-  }
-  button.addEventListener('click', async function () {
-    button.disabled = true;
-    show('network-opaque', 'Проверяю…');
-    show('network-cors', 'Проверяю…');
-    await Promise.all([check('no-cors', 'network-opaque'), check('cors', 'network-cors')]);
-    show('network-finished', 'Проверка завершена. Результаты только на экране.');
-  });
-}());</script><hr><h2>Доступ к Cloud.ru</h2><p>Сравнение только общедоступных HTTPS-адресов. Без бакетов, ключей, авторизации и передачи результатов. Endpoint S3 может вернуть ошибку HTTP — сам факт ответа подтверждает доступность сети.</p><button id="run-cloudru" type="button">Проверить Cloud.ru</button><p>GitHub Pages (контроль): <strong id="pages-control">ожидание</strong></p><p>cloud.ru: <strong id="cloudru-control">ожидание</strong></p><p>s3.cloud.ru: <strong id="s3-control">ожидание</strong></p><p id="cloudru-finished"></p><script id="torro-cloudru-probe">(function () {
-  'use strict';
-  var button = document.getElementById('run-cloudru');
-  var cases = [
-    ['pages-control', 'https://danet6802-cpu.github.io/torro-vk-android-probe/'],
-    ['cloudru-control', 'https://cloud.ru/'],
-    ['s3-control', 'https://s3.cloud.ru/']
-  ];
-  function show(id, value) { document.getElementById(id).textContent = value; }
-  async function check(id, url) {
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 12000);
+      var m = /^\d+(?:\.\d+)?/.exec(s.slice(pos));
+      if (!m || m[0].replace('.','').length > 15) throw Error();
+      pos += m[0].length;
+      return Number(m[0]);
+    }
+    function product() {
+      var total = atom(), op;
+      while ((op = peek()) === '*' || op === '/') {
+        pos++;
+        var factor = atom();
+        if (op === '/' && factor === 0) throw Error('zero');
+        total = op === '*' ? total * factor : total / factor;
+      }
+      return total;
+    }
+    function sum() {
+      var total = product(), op;
+      while ((op = peek()) === '+' || op === '-') {
+        pos++;
+        total += (op === '+' ? 1 : -1) * product();
+      }
+      return total;
+    }
     try {
-      var result = await fetch(url, {
-        method: 'HEAD', mode: 'no-cors', credentials: 'omit',
-        cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
-        signal: controller.signal
-      });
-      show(id, result.type === 'opaque' ? 'Ответ получен (HTTP-код скрыт).' :
-        'HTTP ' + result.status + (result.ok ? ' — доступен' : ' — ответ получен'));
-    } catch (error) {
-      show(id, error && error.name === 'AbortError' ? 'Тайм-аут 12 секунд.' : 'Запрос отклонён.');
-    } finally { clearTimeout(timer); }
+      var result = sum();
+      if (peek() || !Number.isFinite(result) || Math.abs(result) > Number.MAX_SAFE_INTEGER) throw Error();
+      var rounded = Number(result.toPrecision(15));
+      return (rounded === result ? '= ' : '≈ ') + String(rounded).replace('.',',');
+    } catch (e) {
+      return e.message === 'zero' ? 'Делить на ноль нельзя.' : 'Проверь запись примера. Я понимаю скобки, +, −, × и ÷.';
+    }
   }
-  button.addEventListener('click', async function () {
-    button.disabled = true;
-    cases.forEach(function (item) { show(item[0], 'Проверяю…'); });
-    await Promise.all(cases.map(function (item) { return check(item[0], item[1]); }));
-    show('cloudru-finished', 'Проверка завершена. Это доступность публичных доменов, не контейнерного API.');
+  function reply(text) {
+    var s = text.toLowerCase().trim(), math = calculate(s);
+    if (math) return math;
+    if (/рифм/.test(s)) {
+      var word = (s.match(/[а-яё]+(?=[^а-яё]*$)/) || [''])[0];
+      var key = Object.keys(rhymes).sort(function(a,b){return b.length - a.length;})
+        .find(function(k){return word.endsWith(k);});
+      if (key) return 'Попробуй созвучия — ' + rhymes[key].split(', ').filter(function(r){return r!==word;}).join(', ') + '. Проверь ударение в строке.';
+      return 'Для этого слова пока нет подходящей рифмы в локальном словаре. Попробуй «ночь», «мир» или «рассвет».';
+    }
+    if (/закон.{0,5} ома/.test(s)) return 'Сила тока равна напряжению, делённому на сопротивление.\nI = U / R\nЕсли U = 12 В, а R = 4 Ом, то I = 12 / 4 = 3 А.';
+    if (/фотосинтез/.test(s)) return 'При фотосинтезе растения используют энергию света, чтобы образовать сахара из воды и углекислого газа. При этом выделяется кислород.';
+    if (/скорость света/.test(s)) return 'В вакууме свет проходит ровно 299 792 458 метров за секунду.';
+    if (/кто ты|как тебя зовут|кто тебя создал/.test(s)) return 'Я — 𝕭𝖑𝖆𝖈𝖐 𝕵𝖆𝖈𝖐 𝕿𝖔𝖗𝖗𝖔 AI — личность вне тела! Мой создатель — Black Jack Torro.';
+    if (/^(привет|здравствуй|добрый |салют|здраво)/.test(s)) return 'Привет! Давай сыграем со словами или решим пример. Можешь написать «рифма к слову ночь» или «(42 + 8) × 3».';
+    return 'Полная версия пока не подключена. Здесь я могу посчитать пример, подобрать рифму, объяснить фотосинтез или закон Ома.';
+  }
+  function append(text, mine) {
+    var line = doc.createElement('div');
+    if (mine) line.className = 'mine';
+    line.textContent = text;
+    log.appendChild(line);
+    while (log.childElementCount > 40) log.removeChild(log.firstChild);
+    el('feed').scrollTop = el('feed').scrollHeight;
+  }
+  function ask(text) {
+    if (!text.trim()) return;
+    el('intro').hidden = true;
+    append(text.trim(), true);
+    append(reply(text), false);
+  }
+  el('chat').addEventListener('submit', function(e) {
+    e.preventDefault();
+    ask(input.value);
+    input.value = '';
+    el('send').disabled = true;
   });
-}());</script></body></html>
+  input.addEventListener('input', function() { el('send').disabled = !input.value.trim(); });
+  doc.querySelectorAll('.examples button').forEach(function(button) {
+    button.addEventListener('click', function(){ ask(button.textContent); });
+  });
+
+  function getLaunch() {
+    if (w.location.origin !== origin && w.location.origin !== pages) return '';
+    if (w.location.search.length > 8192) return '';
+    var params = new URLSearchParams(w.location.search), clean = new URLSearchParams(), valid = true;
+    params.forEach(function(value, name) {
+      if (name !== 'sign' && !/^vk_[a-zA-Z0-9_]+$/.test(name)) return;
+      if (clean.has(name)) valid = false;
+      clean.append(name, value);
+    });
+    if (!valid || clean.get('vk_app_id') !== '54989004' || !clean.get('sign') ||
+        !clean.get('vk_user_id') || !clean.get('vk_ts') ||
+        !/^mobile_android(_messenger)?$/.test(clean.get('vk_platform'))) return '';
+    return clean.toString();
+  }
+  var launch = getLaunch();
+  if (!launch) return;
+  try { w.history.replaceState(null, '', w.location.pathname); } catch (_) {}
+  function disconnect() {
+    w.clearTimeout(timer);
+    if (frame) frame.remove();
+    frame = null;
+    sent = online = false;
+    el('local').hidden = false;
+    status.textContent = 'Локальный режим';
+    retry.textContent = 'Подключиться';
+    retry.hidden = false;
+  }
+  function enter() {
+    el('local').hidden = true;
+    frame.hidden = false;
+  }
+  function connect() {
+    if (online) { enter(); return; }
+    if (frame) return;
+    retry.hidden = true;
+    status.textContent = 'Подключаюсь…';
+    frame = doc.createElement('iframe');
+    frame.title = 'Black Jack Torro AI';
+    frame.hidden = true;
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = origin + '/?torro_android_shell=' + (w.location.origin === pages ? 'pages' : 'staging');
+    timer = w.setTimeout(disconnect, 14000);
+    doc.body.appendChild(frame);
+  }
+  w.addEventListener('message', function(e) {
+    if (!frame || e.origin !== origin || e.source !== frame.contentWindow) return;
+    if (!sent && e.data === 'torro:request:v1') {
+      sent = true;
+      e.source.postMessage({type:'torro:launch:v1', launch:launch}, origin);
+    } else if (sent && e.data === 'torro:online:v1' && !online) {
+      online = true;
+      w.clearTimeout(timer);
+      if (!log.childElementCount && !input.value && doc.activeElement !== input) enter();
+      else {
+        status.textContent = 'Полная версия готова';
+        retry.textContent = 'Открыть TORRO';
+        retry.hidden = false;
+      }
+    } else if (sent && e.data === 'torro:unavailable:v1') disconnect();
+  });
+  retry.addEventListener('click', connect);
+  connect();
+}(window, document));
+</script>
+</body>
+</html>
