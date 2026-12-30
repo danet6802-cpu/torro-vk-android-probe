@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hFEfUU45Ymdm1KB6BsohZGxDFyhpoaqBD3UrkPQJOa0='; img-src data:; base-uri 'none'; form-action 'none'"><title>TORRO VK — GitHub Pages контроль v2</title><link rel="icon" href="data:,"></head><body><h1>TORRO VK — GitHub Pages контроль v2</h1><p>HTML получен. React, авторизация и внешние ресурсы не используются.</p><p id="transport">Транспорт: определение…</p><p id="init">VKWebAppInit: ожидание…</p><p id="ack">Ответ VK: ожидание…</p><noscript>JavaScript выключен.</noscript><script id="torro-vk-native-probe">(function (w, doc) {
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hFEfUU45Ymdm1KB6BsohZGxDFyhpoaqBD3UrkPQJOa0=' 'sha256-mo0PRuPijAqDe1GkxisVfmaLmSrUHArTdz6HZv34O4A='; connect-src https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev/torro-vk-native-probe-v2; style-src 'sha256-9Lo1ZqP1rAA/XhZHllWownflNbk6jLG7TdOc/IrIFTk='; img-src data:; base-uri 'none'; form-action 'none'"><title>TORRO VK — GitHub Pages контроль v3</title><link rel="icon" href="data:,"><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;margin:24px;background:#fff;color:#151515}h1{font-size:24px;line-height:1.25}h2{font-size:20px}button{font:inherit;padding:12px 18px;background:#1466cc;color:white;border:none;border-radius:8px}button:disabled{opacity:.6}p{overflow-wrap:anywhere}@media(prefers-color-scheme:dark){body{background:#171717;color:#f5f5f5}}</style></head><body><h1>TORRO VK — GitHub Pages контроль v3</h1><p>HTML получен. React, авторизация и внешние ресурсы не используются.</p><p id="transport">Транспорт: определение…</p><p id="init">VKWebAppInit: ожидание…</p><p id="ack">Ответ VK: ожидание…</p><noscript>JavaScript выключен.</noscript><script id="torro-vk-native-probe">(function (w, doc) {
   'use strict';
   var remaining = 600;
   var sent = false;
@@ -68,4 +68,34 @@
     }
   }
   discover();
-}(window, document));</script></body></html>
+}(window, document));</script><hr><h2>Доступ к Cloudflare STAGING</h2><p>Два HEAD-запроса к публичной диагностической странице. Без cookies, авторизации, параметров VK или передачи результатов. Нажмите кнопку только для теста администратора.</p><button id="run-network" type="button">Проверить доступ</button><p>Сеть (no-cors): <strong id="network-opaque">ожидание</strong></p><p>CORS: <strong id="network-cors">ожидание</strong></p><p id="network-finished"></p><script id="torro-network-probe">(function () {
+  'use strict';
+  var target = 'https://torro-russian-chat-companion-staging.golova-chev20141.workers.dev/torro-vk-native-probe-v2';
+  var button = document.getElementById('run-network');
+  function show(id, text) { document.getElementById(id).textContent = text; }
+  async function check(mode, id) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 10000);
+    try {
+      var response = await fetch(target, {
+        method: 'HEAD', mode: mode, credentials: 'omit', cache: 'no-store',
+        redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal
+      });
+      if (response.type === 'opaque') {
+        show(id, 'Ответ получен (opaque; HTTP-код недоступен).');
+      } else {
+        show(id, 'HTTP ' + response.status + (response.ok ? ' — доступен' : ' — ошибка ответа'));
+      }
+    } catch (error) {
+      show(id, error && error.name === 'AbortError' ? 'Тайм-аут 10 секунд.' :
+        'Запрос отклонён: сеть, TLS, CORS или политика WebView.');
+    } finally { clearTimeout(timer); }
+  }
+  button.addEventListener('click', async function () {
+    button.disabled = true;
+    show('network-opaque', 'Проверяю…');
+    show('network-cors', 'Проверяю…');
+    await Promise.all([check('no-cors', 'network-opaque'), check('cors', 'network-cors')]);
+    show('network-finished', 'Проверка завершена. Результаты только на экране.');
+  });
+}());</script></body></html>
